@@ -251,7 +251,7 @@
     if (ev.data.geladen) { geladen(ev.data.geladen, ev.data.titel); lokalLaden(); return; }
     if (ev.data.ladefehler) { ladeOffen.delete(ev.data.ladefehler); melden(`laden fehlgeschlagen: ${ev.data.fehler || "?"}`); return; }
     clearTimeout(bassUhr);
-    if (typeof ev.data.bass === "boolean") { S.bass = ev.data.bass; renderPlayer(); }
+    if (typeof ev.data.bass === "boolean") { S.bass = ev.data.bass; bassAnwenden(); renderPlayer(); }
     else if (ev.data.fehler) { S.bass = null; renderPlayer(); melden(`bass: ${ev.data.fehler}`); }
   });
   // Kopfhörer raus während der Wiedergabe: Pause. Wieder rein: weiter, aber nur wenn die Pause von hier kam.
@@ -314,13 +314,27 @@
 
   // ---------- Wiedergabe ----------
   // Kette: Slots → master → analyser (Visualizer) → Lautsprecher
-  let ctx = null, master = null, analyser = null;
+  let ctx = null, master = null, analyser = null, bassVor = null, bassShelf = null;
+  const BASS_HIER = !USERSCRIPT && /^Win/.test(navigator.platform);
   function audio() {
     if (ctx) return;
     ctx = new AudioContext();
     master = ctx.createGain(); analyser = ctx.createAnalyser();
     analyser.fftSize = 64; analyser.smoothingTimeConstant = 0.7;
-    master.connect(analyser); analyser.connect(ctx.destination);
+    if (BASS_HIER) {
+      bassVor = ctx.createGain(); bassShelf = ctx.createBiquadFilter();
+      bassShelf.type = "lowshelf"; bassShelf.frequency.value = 100;
+      master.connect(bassVor); bassVor.connect(bassShelf); bassShelf.connect(analyser);
+      bassAnwenden();
+    } else master.connect(analyser);
+    analyser.connect(ctx.destination);
+  }
+  // Windows (win/saos-host.py): kein PipeWire, der Host merkt sich nur an/aus. Der Filter sitzt dann hier zwischen
+  // master und analyser, mit denselben Werten wie saos-bassboost (−5 dB vor, Low-Shelf 100 Hz +9 dB). Wirkt nur auf YT.
+  function bassAnwenden() {
+    if (!bassVor) return;
+    bassVor.gain.value = S.bass ? 10 ** (-5 / 20) : 1;
+    bassShelf.gain.value = S.bass ? 9 : 0;
   }
 
   // Im Screen soll nur das Bild zu sehen sein: Player im iframe auf volle Fläche, YouTube-Seite
@@ -418,7 +432,7 @@
     try {
       const j = await (await fetch(LOKAL + "lokal-liste.json", { cache: "no-store" })).json(), m = new Map();
       for (const d of j.dateien || []) {
-        const x = /\[([A-Za-z0-9_-]{11})(?: (\d+):(\d\d)-(\d+):(\d\d))?\]\.[^.]+$/.exec(d); if (!x) continue;
+        const x = /\[([A-Za-z0-9_-]{11})(?: (\d+)[:꞉](\d\d)-(\d+)[:꞉](\d\d))?\]\.[^.]+$/.exec(d);   // ꞉ = Windows-Dateiname if (!x) continue;
         if (!m.has(x[1])) m.set(x[1], []);
         m.get(x[1]).push({ datei: d, a: x[2] ? +x[2] * 60 + +x[3] : 0, b: x[4] ? +x[4] * 60 + +x[5] : null });
       }

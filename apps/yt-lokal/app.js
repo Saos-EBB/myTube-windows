@@ -14,9 +14,13 @@
   };
   const fmt = s => { if (!Number.isFinite(s)) return "–"; s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 
+  const basis = /^[A-Za-z]:\//.test(L.ordner)
+    ? "file:///" + L.ordner.slice(0, 2) + L.ordner.slice(2).split("/").map(encodeURIComponent).join("/")
+    : "file://" + L.ordner.split("/").map(encodeURIComponent).join("/");
   const tracks = L.dateien.map((d, i) => {
-    const m = /^(.*?)\s*\[([A-Za-z0-9_-]{11})(?: (\d+:\d\d-\d+:\d\d))?\]\.[^.]+$/.exec(d);
-    return { i, datei: d, t: m ? m[1] : d.replace(/\.[^.]+$/, ""), bereich: m?.[3] || "", url: "file://" + L.ordner.split("/").map(encodeURIComponent).join("/") + "/" + encodeURIComponent(d) };
+    // Unter Windows steht im Dateinamen „꞉“ (U+A789) statt „:“ (verbotenes Zeichen), der Ordner ist „C:/…“
+    const m = /^(.*?)\s*\[([A-Za-z0-9_-]{11})(?: (\d+[:꞉]\d\d-\d+[:꞉]\d\d))?\]\.[^.]+$/.exec(d);
+    return { i, datei: d, t: m ? m[1] : d.replace(/\.[^.]+$/, ""), bereich: (m?.[3] || "").replaceAll("꞉", ":"), url: basis + "/" + encodeURIComponent(d) };
   });
   const gespeichert = (() => { try { return JSON.parse(localStorage.getItem("saos-ytl") || "{}"); } catch { return {}; } })();
   const S = { filter: "", aktiv: null, loop: gespeichert.loop || "alle", zufall: !!gespeichert.zufall, status: "" };

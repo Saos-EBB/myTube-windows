@@ -3,3 +3,6 @@ apps/yt-skin/lokal
 apps/yt-skin/lokal-liste.json
 apps/yt-lokal/liste.js
 __pycache__/
+
+# erzeugt von win/install.ps1 (fester Python-Pfad)
+win/saos-host.cmd

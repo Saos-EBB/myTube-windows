@@ -4,6 +4,40 @@
 
 A keyboard-driven YouTube music player in its own window. It has no thumbnails, no recommendations and no ads, and it plays your queue without gaps.
 
+> **Windows-Port.** Dieses Repo ist ein Windows-Ableger von [Saos-EBB/mytube-3](https://github.com/Saos-EBB/mytube-3). Die Linux-Teile (`bin/`, `install.sh`) sind unverändert, die Windows-Teile liegen in `win/`. Siehe [Windows](#windows).
+
+---
+
+## Windows
+
+Die Erweiterung läuft auf Windows unverändert in Brave. Neu ist nur, was drumherum auf dem System passiert:
+
+| Linux | Windows (`win/`) |
+|---|---|
+| `install.sh` | `win\install.cmd`: registriert den Native-Host in der Registry, installiert `pycaw`, legt Startmenü-Einträge an |
+| `saos-yt` / `saos-ytl` (Hyprland) | Startmenü **SAOS YT** (`Strg+Alt+Y`) und **SAOS YT lokal** (`Strg+Alt+Umschalt+Y`), beide über `win\saos-yt.py`. Läuft das Fenster schon, wird es nach vorne geholt. |
+| `saos-bass-host` | `win\saos-host.py`, gleiches Protokoll |
+| Bass-Boost über PipeWire, systemweit | gleicher Filter (−5 dB, Low-Shelf 100 Hz +9 dB), aber in der WebAudio-Kette von `app.js`, wirkt also **nur auf YT** |
+| Meta+F1 über `saos-yt-mark` | Tastatur-Hook im Host (aktiv, solange YT offen ist). Schluckt F1, damit die Windows-Hilfe nicht aufgeht |
+| Kopfhörer über `pactl` | Core Audio: aktives Ausgabegerät mit Bauform Kopfhörer/Headset (Klinke und Bluetooth) |
+| `notify-send` | Windows-Toast |
+| `~/Musik/YT`, Symlink | Windows-Musikordner `\YT`, Junction `apps\yt-skin\lokal` |
+
+In Dateinamen steht `꞉` (U+A789) statt `:`, weil Windows `:` nicht erlaubt, zum Beispiel `Titel [ID 0꞉15-3꞉30].opus`. Beide Player erkennen beide Schreibweisen.
+
+**Voraussetzungen:** Brave, Python 3, dazu per winget: `winget install yt-dlp.yt-dlp Gyan.FFmpeg OpenJS.NodeJS`
+
+**Installation:**
+
+```bat
+git clone https://github.com/Saos-EBB/saos-yt-win.git %USERPROFILE%\dev\saos-yt
+%USERPROFILE%\dev\saos-yt\win\install.cmd
+```
+
+Danach `brave://extensions` öffnen, den **Entwicklermodus** einschalten, **Entpackte Erweiterung laden** wählen und `apps\yt-skin` auswählen. Die ID, die Brave dort anzeigt, muss mit der übereinstimmen, die `install.cmd` ausgibt. Wenn du das Repo verschiebst, `install.cmd` erneut ausführen und die Erweiterung neu laden.
+
+Upstream-Änderungen holen: `git pull upstream main` (der Remote `upstream` zeigt auf mytube-3, Pushen ist dort abgeschaltet).
+
 ---
 
 ## English
