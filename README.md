@@ -4,7 +4,7 @@
 
 A keyboard-driven YouTube music player in its own window. It has no thumbnails, no recommendations and no ads, and it plays your queue without gaps.
 
-> **Windows-Port.** Dieses Repo ist ein Windows-Ableger von [Saos-EBB/mytube-3](https://github.com/Saos-EBB/mytube-3). Die Linux-Teile (`bin/`, `install.sh`) sind unverändert, die Windows-Teile liegen in `win/`. Siehe [Windows](#windows).
+> **Windows-Port: [github.com/Saos-EBB/myTube-windows](https://github.com/Saos-EBB/myTube-windows).** Dieses Repo ist ein Windows-Ableger von [Saos-EBB/mytube-3](https://github.com/Saos-EBB/mytube-3). Die Linux-Teile (`bin/`, `install.sh`) sind unverändert, die Windows-Teile liegen in `win/`. Siehe [Windows](#windows).
 
 ---
 
@@ -30,7 +30,7 @@ In Dateinamen steht `꞉` (U+A789) statt `:`, weil Windows `:` nicht erlaubt, zu
 **Installation:**
 
 ```bat
-git clone https://github.com/Saos-EBB/saos-yt-win.git %USERPROFILE%\dev\saos-yt
+git clone https://github.com/Saos-EBB/myTube-windows.git %USERPROFILE%\dev\saos-yt
 %USERPROFILE%\dev\saos-yt\win\install.cmd
 ```
 
