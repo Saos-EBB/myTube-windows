@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Baut aus app.js + app.css das Userscript (Tampermonkey/Violentmonkey) für Rechner ohne die Erweiterung.
+# Unterschiede steuert app.js über SAOS_USERSCRIPT: Screen im Tabs-Feld statt Bass-Knopf.
+# Nutzung: ./userscript-bauen [ZIEL]   (Standard: ~/Schreibtisch/YouTubeScript.user.js)
+set -eu
+cd "$(dirname "$0")"
+ziel=${1:-$HOME/Schreibtisch/YouTubeScript.user.js}
+{
+  cat <<'KOPF'
+// ==UserScript==
+// @name         YouTubeScript
+// @namespace    SaosOne
+// @version      2.1.0
+// @description  SAOS YT als Userscript: eigenes YouTube-Fenster im Data-Tree-Look (Suche als Tabelle, Playlists als Baum, Queue mit Start/Ende je Eintrag, nahtloser Übergang, Screen mit Visualizer oder Video). Strg+K schaltet zwischen YouTube und SAOS YT um.
+// @match        https://www.youtube.com/*
+// @grant        none
+// @run-at       document-end
+// @noframes
+// ==/UserScript==
+// Gebaut von saos-yt/apps/yt-skin/userscript-bauen – nicht hier ändern, sondern dort in app.js/app.css.
+
+KOPF
+  cat umschalten.js
+  cat <<'KOPF'
+
+// Auf youtube.com/robots.txt (gleiche Herkunft wie YouTube, aber ohne YouTubes eigenes JS) baut app.js.
+var SAOS_USERSCRIPT = true;
+(() => {
+  if (location.pathname !== "/robots.txt") return;
+  const w = document.documentElement;
+  if (w.dataset.saosYt || w.dataset.saosYtExt) return;      // die Erweiterung ist da bzw. war schneller
+  const st = document.createElement("style");
+KOPF
+  printf '  st.textContent = %s;\n' "$(python3 -c 'import json,sys; print(json.dumps(open("app.css").read(), ensure_ascii=False))')"
+  printf '  document.head.append(st);\n})();\n\n'
+  cat app.js
+} > "$ziel"
+node --check "$ziel"
+echo "$ziel"

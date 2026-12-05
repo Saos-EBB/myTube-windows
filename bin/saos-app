@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# saos-app <klassen-regex> <befehl…>
+# Hinspringen / durchschalten wie das KWin-Skript app-focus:
+#   läuft die App nicht → starten
+#   läuft sie, Fokus woanders → zum zuletzt benutzten Fenster der App
+#   Fokus schon auf der App → nächstes Fenster der App
+set -u
+[ $# -ge 2 ] || { echo "Nutzung: saos-app <klassen-regex> <befehl…>" >&2; exit 1; }
+muster=$1; shift
+
+fenster=$(hyprctl clients -j | jq -r --arg m "$muster" '
+  [.[] | select(.class | test($m)) | select(.workspace.name | startswith("special:") | not)]
+  | sort_by(.focusHistoryID) | .[] | "\(.focusHistoryID) \(.address)"')
+
+if [ -z "$fenster" ]; then
+  setsid -f "$@" >/dev/null 2>&1
+  exit
+fi
+
+aktiv=$(hyprctl activewindow -j | jq -r '.address // ""')
+# Stabile Reihenfolge zum Durchschalten: nach Adresse
+liste=$(echo "$fenster" | awk '{print $2}' | sort)
+
+if echo "$liste" | grep -qx "$aktiv"; then
+  ziel=$(echo "$liste" | awk -v a="$aktiv" 'f{print; exit} $0==a{f=1}')
+  [ -n "$ziel" ] || ziel=$(echo "$liste" | head -1)
+else
+  ziel=$(echo "$fenster" | head -1 | awk '{print $2}')
+fi
+
+hyprctl dispatch "hl.dsp.focus({ window = \"address:$ziel\" })" >/dev/null

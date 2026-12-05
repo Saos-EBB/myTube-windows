@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+# saos-yt-laden ZIELORDNER MARKE VIDEO-ID [VON BIS]
+# Lädt den Track per yt-dlp als Audio (Opus mit Metadaten und Cover) nach ZIELORDNER/„Titel [MARKE].ext“.
+# Mit VON/BIS (Sekunden) wird der ganze Track geladen und beim Auspacken der Tonspur geschnitten (ffmpeg -ss/-to als
+# ExtractAudio-Argumente, ohne Neukodieren), danach kommt das Cover rein. Grund: --download-sections streamt über eine
+# einzelne ffmpeg-Verbindung, die YouTube auf etwa Abspieltempo drosselt (60-min-Set: ~1 h statt ~30 s).
+# Gibt bei Erfolg den Titel auf stdout aus. Aufgerufen von saos-bass-host, in eigener Session (überlebt den Host).
+import os, shutil, subprocess, sys, tempfile
+
+YTDLP = os.environ.get("SAOS_YTDLP") or shutil.which("yt-dlp") or os.path.expanduser("~/.local/bin/yt-dlp")
+ziel, marke, vid = sys.argv[1:4]
+von, bis = (float(sys.argv[4]), float(sys.argv[5])) if len(sys.argv) > 5 else (None, None)
+
+tmp = tempfile.mkdtemp(prefix=".laden-", dir=ziel)   # versteckt im Zielordner: gleiche Platte, Liste ignoriert es
+try:
+    schnitt = ["--ppa", f"ExtractAudio:-ss {von} -to {bis}"] if von is not None else []
+    r = subprocess.run([YTDLP, "--js-runtimes", "node", "-f", "bestaudio", "-x", "--embed-metadata", "--embed-thumbnail",
+                        "--no-playlist", "--no-progress", *schnitt, "-o", os.path.join(tmp, "%(title)s.%(ext)s"),
+                        "--print", "after_move:filepath", f"https://www.youtube.com/watch?v={vid}"],
+                       capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if r.returncode != 0:
+        sys.stderr.write(r.stderr); sys.exit(1)
+    datei = r.stdout.strip().splitlines()[-1]
+    titel, ext = os.path.splitext(os.path.basename(datei))
+    os.replace(datei, os.path.join(ziel, f"{titel} [{marke}]{ext}"))
+    print(titel)
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)

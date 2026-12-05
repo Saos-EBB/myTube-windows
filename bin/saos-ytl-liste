@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+# Schreibt die Liste aller Audiodateien aus ~/Musik/YT (neueste zuerst):
+#  - apps/yt-lokal/liste.js für den lokalen Player (Shift+Meta+Y, dort lädt r neu)
+#  - apps/yt-skin/lokal-liste.json für die YT-Kachel, die geladene Tracks lokal spielt; dazu der Symlink
+#    apps/yt-skin/lokal → ~/Musik/YT (die Erweiterung reicht ihn als web_accessible_resource durch)
+# Aufgerufen von saos-ytl (Start), saos-yt (Start) und saos-bass-host (nach jedem Download).
+import json, os, subprocess
+APPS = os.environ.get("SAOS_YT_APPS") or os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "apps")
+musik = subprocess.run(["xdg-user-dir", "MUSIC"], capture_output=True, text=True).stdout.strip() or os.path.expanduser("~/Musik")
+ordner = os.path.join(musik, "YT")
+try:
+    dateien = [e for e in os.scandir(ordner) if e.is_file() and e.name.rsplit(".", 1)[-1].lower() in ("opus", "m4a", "mp3", "ogg", "flac", "wav")]   # kein webm: Zwischendatei, bevor yt-dlp die Tonspur auspackt
+except FileNotFoundError:
+    dateien = []
+dateien.sort(key=lambda e: e.stat().st_mtime, reverse=True)
+daten = json.dumps({"ordner": ordner, "dateien": [e.name for e in dateien]}, ensure_ascii=False)
+
+def schreiben(pfad, text):
+    with open(pfad + ".tmp", "w") as f: f.write(text)
+    os.replace(pfad + ".tmp", pfad)
+
+schreiben(os.path.join(APPS, "yt-lokal", "liste.js"), f"window.SAOS_LISTE = {daten};\n")
+schreiben(os.path.join(APPS, "yt-skin", "lokal-liste.json"), daten + "\n")
+os.makedirs(ordner, exist_ok=True)
+link = os.path.join(APPS, "yt-skin", "lokal")
+if not os.path.islink(link): os.symlink(ordner, link)

@@ -1,0 +1,33 @@
+/* SAOS YT lokal – gleiche Tokens wie yt-skin: bg #08070a, text #f5f5f6, muted #8a8a93, line #cd57ff, ink #2c1536. Ecken 0, keine Schatten. */
+html, body { margin: 0; height: 100%; background: #08070a; color: #f5f5f6; font: 13px/1.55 "JetBrains Mono", monospace; }
+body { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+* { box-sizing: border-box; }
+::selection { background: #2c1536; }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-thumb { background: #2c1536; }
+
+.bar { display: flex; gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid #2c1536; }
+.bar .p { color: #cd57ff; font-weight: 700; }
+.bar input { flex: 1; min-width: 0; background: transparent; border: 0; color: #f5f5f6; font: inherit; outline: none; caret-color: #cd57ff; }
+.k { color: #8a8a93; font-size: 11px; white-space: nowrap; }
+.k b { color: #cd57ff; font-weight: 400; }
+
+.liste { overflow: auto; padding: 12px 16px; }
+.sec { color: #8a8a93; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; margin: 0 0 6px; }
+.row { display: grid; grid-template-columns: 4ch minmax(0, 1fr) 12ch 6ch; gap: 0 10px; white-space: pre; cursor: pointer; outline: none; }
+.row > span { overflow: hidden; text-overflow: ellipsis; }
+.row.hd { color: #8a8a93; font-size: 11px; letter-spacing: 1px; border-bottom: 1px solid #2c1536; margin-bottom: 4px; cursor: default; }
+.row:not(.hd):hover .t { color: #cd57ff; }
+.row:focus { background: #2c1536; }
+.row.on .t, .row.on .n { color: #cd57ff; font-weight: 600; }
+.m { color: #8a8a93; }
+.leer { color: #8a8a93; padding: 8px 0; }
+
+.player { border-top: 1px solid #2c1536; padding: 10px 16px 12px; }
+.player .zeile { display: flex; gap: 12px; align-items: baseline; }
+.player .titel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prog { position: relative; height: 14px; margin-top: 6px; cursor: pointer; }
+.prog .spur { position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: #2c1536; }
+.prog .gespielt { position: absolute; left: 0; top: 6px; height: 2px; width: 100%; background: #cd57ff; transform-origin: left; transform: scaleX(0); }
+.prog .kopf { position: absolute; top: 2px; width: 2px; height: 10px; background: #f5f5f6; left: 0; }
+.status { color: #8a8a93; font-size: 11px; margin-top: 4px; min-height: 1.5em; }

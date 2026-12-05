@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+HIER=$(dirname "$(readlink -f "$0")")   # bin/ dieses Repos (auch über Symlink aus ~/.local/bin)
+# YT lokal (Shift+Meta+Y): Player für die von SAOS YT geladenen Tracks in ~/Musik/YT (apps/yt-lokal).
+# Liest die Liste neu ein und öffnet das Brave-App-Fenster bzw. springt hin.
+"$HIER/saos-ytl-liste"
+exec "$HIER/saos-app" '^brave-.*yt-lokal' brave-browser \
+  --app="file://$HIER/../apps/yt-lokal/index.html"

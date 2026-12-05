@@ -1,0 +1,7 @@
+{
+  "name": "dev.saos.bass",
+  "description": "SAOS YT: Bass-Knopf, Downloads, Timestamp-Hotkey, Kopfhörer-Erkennung",
+  "path": "@HOST@",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://@ID@/"]
+}

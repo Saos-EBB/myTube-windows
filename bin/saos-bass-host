@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+# Native-Messaging-Host für SAOS YT (dev.saos.bass): der Bass-Knopf im YT-Fenster schaltet
+# saos-bassboost, es gibt also nur einen Bass-Boost (wie in der VOL-Kachel). Änderungen von
+# außen (VOL-Kachel, Autostart) meldet er über den Zustand in ~/.local/state/saos/bassboost weiter.
+# Außerdem Meta+F1 (saos-yt-mark): berührt MARK, der Host meldet {"mark": true} an das YT-Fenster.
+# Das Fenster antwortet mit {"cmd": "notiz", "text": …}: Desktop-Benachrichtigung, und OK wird
+# berührt, damit saos-yt-mark weiß, dass jemand zugehört hat.
+# Kopfhörer: meldet {"kopfhoerer": bool}, sobald ein Kopfhörer-Ausgang dazukommt oder wegfällt
+# (Klinke laut Port-Verfügbarkeit, Bluetooth als Standard-Ausgang). Das Fenster pausiert bzw. spielt weiter.
+# Laden: {"cmd": "laden", "text": "ID" oder "ID:VON-BIS"} (Sekunden) lädt den Track bzw. nur den Ausschnitt (saos-yt-laden)
+# als Audio nach ~/Musik/YT (Titel, Cover, Metadaten), Dateiname „Titel [ID]“ bzw. „Titel [ID 0:15-3:30]“. Meldet
+# {"geladen": text, "titel": …} (titel leer = lag schon da) bzw. {"ladefehler": text, "fehler": …}. Das Fenster
+# schickt das bei einem Fav und sobald ein Track öfter als 5-mal gespielt wurde.
+# Protokoll: je Nachricht 4 Byte Länge + JSON, stdin/stdout.
+import json, os, re, struct, subprocess, sys, threading, time
+
+HIER = os.path.dirname(os.path.realpath(__file__))   # bin/ dieses Repos
+
+BOOST = os.environ.get("SAOS_BASSBOOST", os.path.join(HIER, "saos-bassboost"))
+ZUSTAND = os.path.expanduser("~/.local/state/saos/bassboost")
+LAUFZEIT = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+MARK, OK = os.path.join(LAUFZEIT, "saos-yt-mark"), os.path.join(LAUFZEIT, "saos-yt-mark.ok")
+ZIEL = os.path.join(subprocess.run(["xdg-user-dir", "MUSIC"], capture_output=True, text=True).stdout.strip() or os.path.expanduser("~/Musik"), "YT")
+sperre = threading.Lock()
+laeuft = set()
+gleichzeitig = threading.Semaphore(1)   # Download-Warteschlange: einer nach dem anderen (Shift+Alt+D schickt die ganze Queue)
+
+def senden(o):
+    b = json.dumps(o).encode()
+    with sperre:
+        sys.stdout.buffer.write(struct.pack("=I", len(b)) + b)
+        sys.stdout.buffer.flush()
+
+def melden():
+    r = subprocess.run([BOOST, "status"], capture_output=True, text=True)
+    senden({"bass": r.stdout.strip() == "an"})
+
+def mtime(pfad):
+    try: return os.stat(pfad).st_mtime_ns
+    except OSError: return 0
+
+def beobachten():
+    alt = None
+    while True:
+        m = mtime(ZUSTAND)
+        if alt is not None and m != alt: melden()
+        alt = m
+        time.sleep(0.4)
+
+def mark_beobachten():
+    alt = mtime(MARK)
+    while True:
+        m = mtime(MARK)
+        if m != alt: senden({"mark": True})
+        alt = m
+        time.sleep(0.05)
+
+def kopfhoerer():
+    env = dict(os.environ, LC_ALL="C")
+    karten = subprocess.run(["pactl", "list", "cards"], capture_output=True, text=True, env=env).stdout
+    for z in karten.splitlines():
+        if re.match(r"\s+\[Out\] .*\(type: (Headphones|Headset)\b", z) and not z.rstrip().endswith("not available)"): return True
+    standard = subprocess.run(["pactl", "get-default-sink"], capture_output=True, text=True, env=env).stdout
+    return standard.startswith("bluez_output.")
+
+def kopf_beobachten():
+    alt = kopfhoerer()
+    senden({"kopfhoerer": alt})
+    ereignisse = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE, stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True, env=dict(os.environ, LC_ALL="C"))
+    for z in ereignisse.stdout:
+        if "'change' on card" not in z and "on server" not in z and "'new' on card" not in z and "'remove' on card" not in z: continue
+        neu = kopfhoerer()
+        if neu != alt: senden({"kopfhoerer": neu})
+        alt = neu
+
+def mmss(s):
+    s = int(round(s)); return f"{s // 60}:{s % 60:02d}"
+
+def schon_da(vid, von, bis):
+    # Kein Doppel-Download: ganzer Track liegt da, oder ein Ausschnitt, der [von, bis] abdeckt (±1 s, Namen sind gerundet)
+    for n in os.listdir(ZIEL):
+        m = re.search(r"\[([A-Za-z0-9_-]{11})(?: (\d+):(\d\d)-(\d+):(\d\d))?\]\.(?:opus|m4a|mp3|ogg|flac|wav)$", n)   # nicht .webm/.part: Zwischendateien
+        if not m or m[1] != vid: continue
+        if not m[2]: return True
+        if bis is not None and int(m[2]) * 60 + int(m[3]) <= von + 1 and int(m[4]) * 60 + int(m[5]) >= bis - 1: return True
+    return False
+
+def laden(key, vid, von, bis):
+    with gleichzeitig: laden_jetzt(key, vid, von, bis)
+
+def laden_jetzt(key, vid, von, bis):
+    os.makedirs(ZIEL, exist_ok=True)
+    marke = f"{vid} {mmss(von)}-{mmss(bis)}" if bis is not None else vid
+    if schon_da(vid, von, bis):
+        laeuft.discard(key); senden({"geladen": key, "titel": ""}); return
+    # eigene Session: Schließt Brave das Fenster und beendet den Host, lädt saos-yt-laden trotzdem fertig (inkl. Schnitt)
+    zeiten = [str(von), str(bis)] if bis is not None else []
+    p = subprocess.Popen([os.path.join(HIER, "saos-yt-laden"), ZIEL, marke, vid, *zeiten],
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, stdin=subprocess.DEVNULL, start_new_session=True)
+    aus, err = p.communicate()
+    laeuft.discard(key)
+    if p.returncode != 0:
+        fehler = (err.strip().splitlines() or ["laden fehlgeschlagen"])[-1][:200]
+        senden({"ladefehler": key, "fehler": fehler}); return
+    titel = aus.strip() or marke
+    subprocess.run(["notify-send", "-a", "YT", "-t", "3000", "geladen", titel + (f"  ({mmss(von)}–{mmss(bis)})" if bis is not None else "")],
+                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run([os.path.join(HIER, "saos-ytl-liste")], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)   # lokaler Player (Shift+Meta+Y)
+    senden({"geladen": key, "titel": titel})
+
+threading.Thread(target=beobachten, daemon=True).start()
+threading.Thread(target=mark_beobachten, daemon=True).start()
+threading.Thread(target=kopf_beobachten, daemon=True).start()
+while True:
+    kopf = sys.stdin.buffer.read(4)
+    if len(kopf) < 4: break
+    nachricht = json.loads(sys.stdin.buffer.read(struct.unpack("=I", kopf)[0]))
+    cmd = nachricht.get("cmd")
+    if cmd == "notiz":
+        titel, _, rest = str(nachricht.get("text", "")).partition("\n")
+        subprocess.run(["notify-send", "-a", "YT", "-t", "2500", titel, rest], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        open(OK, "w").close(); os.utime(OK)
+        continue
+    if cmd == "laden":
+        key = str(nachricht.get("text", ""))
+        m = re.fullmatch(r"([A-Za-z0-9_-]{11})(?::(\d+(?:\.\d)?)-(\d+(?:\.\d)?))?", key)
+        if m and key not in laeuft and (not m[2] or float(m[2]) < float(m[3])):
+            laeuft.add(key)
+            threading.Thread(target=laden, args=(key, m[1], float(m[2]) if m[2] else 0, float(m[3]) if m[3] else None), daemon=True).start()
+        continue
+    if cmd in ("an", "aus", "umschalten"):
+        subprocess.run([BOOST, cmd], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if cmd in ("an", "aus", "umschalten", "status"): melden()

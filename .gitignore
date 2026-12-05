@@ -1,0 +1,5 @@
+# erzeugt von bin/saos-ytl-liste (enthält die eigene Musikliste)
+apps/yt-skin/lokal
+apps/yt-skin/lokal-liste.json
+apps/yt-lokal/liste.js
+__pycache__/

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+HIER=$(dirname "$(readlink -f "$0")")   # bin/ dieses Repos (auch über Symlink aus ~/.local/bin)
+# YT: eigenes YouTube-Fenster im SAOS-Look (apps/yt-skin). Läuft im normalen Brave-Profil: dort bist du
+# bei YouTube angemeldet und Shields blocken die Werbung (sonst hängt jeder vorgeladene Titel darin).
+# Die Erweiterung ist dort einmalig als „entpackt“ geladen (brave://extensions, Entwicklermodus).
+# Die Oberfläche läuft auf youtube.com/robots.txt (siehe app.js). Läuft YT schon: hinspringen.
+"$HIER/saos-ytl-liste"   # Liste der lokal geladenen Tracks (~/Musik/YT) für die Erweiterung
+exec "$HIER/saos-app" '^brave-www\.youtube\.com__robots' brave-browser \
+  --app="https://www.youtube.com/robots.txt"

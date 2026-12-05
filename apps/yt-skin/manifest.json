@@ -1,0 +1,61 @@
+{
+  "manifest_version": 3,
+  "name": "SAOS YT",
+  "version": "1.3",
+  "description": "Eigenes YouTube-Fenster im SAOS-Look: Suche als Tabelle, Konto-Playlists als Baum, Queue mit Start/Ende je Eintrag, Vorladen des nächsten Titels",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/robots.txt*"
+      ],
+      "js": [
+        "bruecke.js"
+      ],
+      "run_at": "document_start",
+      "world": "ISOLATED"
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/robots.txt*"
+      ],
+      "css": [
+        "app.css"
+      ],
+      "js": [
+        "app.js"
+      ],
+      "run_at": "document_end",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "exclude_matches": [
+        "https://www.youtube.com/robots.txt*"
+      ],
+      "js": [
+        "umschalten.js"
+      ],
+      "run_at": "document_start",
+      "world": "ISOLATED"
+    }
+  ],
+  "permissions": [
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "bg.js"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "lokal/*",
+        "lokal-liste.json"
+      ],
+      "matches": [
+        "https://www.youtube.com/*"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,155 @@
+/* SAOS YT – Tokens: bg #08070a, text #f5f5f6, muted #8a8a93, line #cd57ff, ink #2c1536, term #050507. Ecken 0, keine Schatten. */
+html, body.saos { margin: 0; height: 100%; background: #08070a; color: #f5f5f6; font: 13px/1.55 "JetBrains Mono", monospace; }
+body.saos { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+body.saos * { box-sizing: border-box; }
+body.saos ::selection { background: #2c1536; }
+body.saos ::-webkit-scrollbar { width: 6px; height: 6px; }
+body.saos ::-webkit-scrollbar-thumb { background: #2c1536; }
+
+.bar { display: flex; gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid #2c1536; }
+.bar .p { color: #cd57ff; font-weight: 700; }
+.bar input { flex: 1; min-width: 0; background: transparent; border: 0; color: #f5f5f6; font: inherit; outline: none; caret-color: #cd57ff; }
+.bar .k, .m { color: #8a8a93; }
+.bar .k { font-size: 11px; white-space: nowrap; }
+.bar a { color: #cd57ff; }
+.bar .k .taste { color: #cd57ff; }
+
+.body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); min-height: 0; }
+.pane { padding: 12px 16px; overflow: auto; min-width: 0; }
+.pane + .pane { border-left: 1px solid #2c1536; }
+.sec { color: #8a8a93; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; margin: 0 0 6px; }
+.gap { height: 16px; }
+
+.row { display: flex; align-items: center; white-space: pre; cursor: pointer; min-width: 0; outline: none; }
+.row:hover .nm { color: #cd57ff; }
+.row:focus { background: #2c1536; }
+.row.drag { opacity: .4; }
+.row.ziel { box-shadow: inset 0 1px 0 #cd57ff; }
+.row[draggable="true"] { cursor: grab; }
+.nm { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.on { color: #cd57ff; font-weight: 600; }
+.vorbei .nm { color: #8a8a93; }
+.g { color: #2c1536; }
+.dir { font-weight: 600; }
+
+.cols { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) 11em 4.8em 6.5em; gap: 0 10px; }
+.cols.hd { color: #8a8a93; font-size: 11px; letter-spacing: 1px; border-bottom: 1px solid #2c1536; margin-bottom: 4px; cursor: default; }
+.cols > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Listen-Titel im Baum: Baumzeichen | Titel | Interpret | Zeit */
+.cols.li { grid-template-columns: 6ch minmax(0, 1fr) 11em 5em; gap: 0 10px; }
+.cols.li > .g { overflow: visible; }
+/* Queue: Nr | Titel | Interpret | [von → bis] */
+.cols.qu { grid-template-columns: 4ch minmax(0, 1fr) 9em 20ch; gap: 0 10px; }
+.cols.qu > .rng { justify-self: end; overflow: visible; }
+.umb { min-width: 0; width: 100%; background: #050507; color: #f5f5f6; border: 1px solid #cd57ff; font: inherit; padding: 0 4px; outline: none; }
+.row > .umb { flex: 1; }
+.r { text-align: right; font-variant-numeric: tabular-nums; }
+
+.rng { color: #8a8a93; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rng.gesetzt { color: #f5f5f6; }
+.rng:hover { color: #cd57ff; }
+.rng input { width: 6.5ch; background: #050507; color: #f5f5f6; border: 1px solid #cd57ff; font: 12px "JetBrains Mono", monospace; padding: 0 4px; }
+
+.tabs { margin-top: 14px; border-top: 1px solid #2c1536; padding-top: 10px; display: grid; gap: 2px; }
+.tz { display: flex; gap: 10px; white-space: nowrap; min-width: 0; }
+.tz .nm { flex: 1; }
+
+/* Feste Spalten: nichts in der Leiste ändert die Breite des Fortschrittsbalkens */
+.player { border-top: 1px solid #2c1536; padding: 10px 16px; display: grid; gap: 16px; align-items: center;
+  grid-template-columns: 3.2em minmax(0, 24%) minmax(120px, 1fr) 17ch 64px 10ch 13ch; }
+.player .knopf { width: 100%; text-align: center; white-space: nowrap; }
+.player .ti { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prog { position: relative; height: 20px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
+.spur { position: relative; width: 100%; height: 6px; background: #2c1536; }
+.prog:hover .kopf, .prog.zieht .kopf { width: 3px; margin-left: -1.5px; }
+.gespielt { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #cd57ff; transform-origin: left; transform: scaleX(0); }
+.kopf { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #f5f5f6; pointer-events: none; }
+.time { color: #8a8a93; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.viz { display: flex; align-items: flex-end; gap: 1px; height: 18px; }
+.viz i { width: 3px; background: #cd57ff; height: 0; }
+.knopf { background: transparent; border: 1px solid #2c1536; color: #8a8a93; font: 11px "JetBrains Mono", monospace; padding: 2px 8px; cursor: pointer; }
+.knopf:hover, .knopf:focus-visible { color: #cd57ff; border-color: #cd57ff; outline: none; }
+.knopf.an { color: #cd57ff; border-color: #cd57ff; }
+
+.wahl { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(8, 7, 10, .8); z-index: 5; }
+.wahl .box { width: min(460px, 90vw); max-height: 70vh; overflow: auto; background: #08070a; border: 1px solid #cd57ff; padding: 14px 16px; }
+.wahl input { width: 100%; background: #050507; color: #f5f5f6; border: 1px solid #2c1536; font: inherit; padding: 4px 8px; margin-top: 8px; outline: none; }
+.wahl input:focus { border-color: #cd57ff; }
+
+#motor { position: fixed; right: 0; bottom: 0; width: 480px; height: 270px; opacity: 0; pointer-events: none; z-index: -1; }
+#motor iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+/* Userscript: Screen im Tabs-Feld (Visualizer oder Video). Die Player-iframes (#motor) liegen per JS
+   genau über .schirm; sichtbar nur im Video-Modus und nur der laufende (.sicht). */
+.spalte { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; min-width: 0; border-left: 1px solid #2c1536; }
+.spalte > .pane { border-left: 0; }
+.screen { border-top: 1px solid #2c1536; padding: 10px 16px 12px; display: grid; gap: 6px; }
+.screen .sec { margin: 0; }
+.schalter .on { color: #cd57ff; }
+.schirm { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 38vh; background: #050507; border: 1px solid #2c1536; cursor: pointer; }
+.viz-gross { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tabs-zeilen { display: grid; gap: 2px; }
+#motor.zeigt { opacity: 1; z-index: 1; }
+#motor.zeigt iframe { opacity: 0; }
+#motor.zeigt iframe.sicht { opacity: 1; }
+
+/* Responsiv: die Fensterbreite hängt von der Hyprland-Kachel ab.
+   Tabellenspalten richten sich nach der Breite ihres Felds, nicht des Fensters: Der Titel behält Platz,
+   Kanal und Aufrufe fallen zuerst weg. */
+.pane { container-type: inline-size; }
+.row:not(.cols) > .m:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 620px) {
+  .cols:not(.li, .qu) { grid-template-columns: 2.4em minmax(0, 1fr) 9em 4.8em; }
+  .cols:not(.li, .qu) > :nth-child(5) { display: none; }
+}
+@container (max-width: 480px) {
+  .cols:not(.li, .qu) { grid-template-columns: 2.4em minmax(0, 1fr) 4.8em; }
+  .cols:not(.li, .qu) > :nth-child(3) { display: none; }
+  .cols.li { grid-template-columns: 6ch minmax(0, 1fr) 5em; }
+  .cols.li > :nth-child(3) { display: none; }
+  .cols.qu { grid-template-columns: 4ch minmax(0, 1fr) 20ch; }
+  .cols.qu > :nth-child(3) { display: none; }
+}
+/* Queue sehr schmal: Bereich in eine zweite Zeile unter den Titel */
+@container (max-width: 360px) {
+  .cols.qu { grid-template-columns: 4ch minmax(0, 1fr); }
+  .cols.qu > .rng { grid-column: 2; justify-self: start; }
+}
+
+/* Unter der Breite von Hinweiszeile und fester Player-Leiste: Hinweis in eigene Zeile, Leiste zweizeilig */
+@media (max-width: 900px) {
+  .bar { flex-wrap: wrap; row-gap: 4px; }
+  .bar input { flex-basis: 12ch; }
+  .bar .k { flex-basis: 100%; white-space: normal; }
+  .player { gap: 8px 16px; grid-template-columns: 3.2em minmax(0, 1fr) 64px 10ch 13ch; }
+  .player .prog { grid-column: 1 / 3; grid-row: 2; }
+  .player .time { grid-column: 3 / -1; grid-row: 2; }
+}
+/* Felder untereinander statt nebeneinander */
+@media (max-width: 760px) {
+  .body { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .pane + .pane, .spalte { border-left: 0; border-top: 1px solid #2c1536; }
+  /* Userscript: Der Screen darf die Queue nicht zerdrücken */
+  .body:has(.spalte) { grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
+  .schirm { max-height: 16vh; }
+}
+/* Sehr schmal: Knopf + Titel | Balken + Zeit | Bass + Loop, ohne Mini-Visualizer */
+@media (max-width: 520px) {
+  .bar, .player, .pane, .screen { padding-left: 10px; padding-right: 10px; }
+  .player { gap: 6px 8px; grid-template-columns: 3.2em minmax(0, 1fr) 17ch; }
+  .player .ti { grid-column: 2 / -1; }
+  .player .prog { grid-column: 1 / 3; }
+  .player .time { grid-column: 3; }
+  .player .viz { display: none; }
+  .tabs-zeilen { display: none; }
+  .player .knopf:nth-of-type(2) { grid-column: 1 / 3; }
+  .player .knopf:nth-of-type(3) { grid-column: 3; }
+}
+
+/* Timestamps im Baum: Baumzeichen | Name | von → bis | Spielzeit */
+.cols.li.st { grid-template-columns: 6ch minmax(0, 1fr) 15ch 12ch; }
+.cols.li.st > .rng { justify-self: end; overflow: visible; }
+@media (max-width: 760px) {
+  .cols.li.st { grid-template-columns: 6ch minmax(0, 1fr) 12ch; }
+  .cols.li.st > :nth-child(3) { display: none; }
+}

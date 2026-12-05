@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# saos-bassboost <an|aus|umschalten|status|wiederherstellen|ziel>
+# Bass-Boost als PipeWire-Filter (filter-chain: Vorverstärkung −5 dB, Low-Shelf 100 Hz +9 dB).
+# An: virtuelles Gerät "Bass-Boost" wird Standardausgabe und gibt an das echte Gerät weiter.
+# Läuft als systemd-User-Unit; Zustand in ~/.local/state/saos/bassboost (für den Autostart).
+set -u
+UNIT=saos-bassboost
+SINK=saos_bassboost
+ZUSTAND="$HOME/.local/state/saos/bassboost"
+CONF="$XDG_RUNTIME_DIR/saos-bassboost.conf"
+
+lautstaerke() { pactl get-sink-volume "$1" 2>/dev/null | grep -oE '[0-9]+%' | head -1; }
+
+laeuft() { systemctl --user -q is-active "$UNIT"; }
+
+# Echtes Ausgabegerät: Standard, außer es ist der Boost selbst
+echtes_geraet() {
+  local d; d=$(pactl get-default-sink)
+  if [ "$d" = "$SINK" ]; then
+    pactl -f json list sinks 2>/dev/null | jq -r --arg s "$SINK" '[.[] | select(.name != $s)][0].name'
+  else echo "$d"; fi
+}
+
+an() {
+  local ziel=${1:-$(echtes_geraet)} vol
+  # Eine Lautstärke für alles: Regler sitzt am Boost, echtes Gerät auf 100 %
+  if laeuft; then vol=$(lautstaerke "$SINK"); else vol=$(lautstaerke "$ziel"); fi
+  laeuft && systemctl --user stop "$UNIT"
+  cat > "$CONF" <<KONF
+context.spa-libs = {
+  audio.convert.* = audioconvert/libspa-audioconvert
+  support.*       = support/libspa-support
+}
+context.modules = [
+  { name = libpipewire-module-rt flags = [ ifexists nofail ] }
+  { name = libpipewire-module-protocol-native }
+  { name = libpipewire-module-client-node }
+  { name = libpipewire-module-adapter }
+  { name = libpipewire-module-filter-chain
+    args = {
+      node.description = "Bass-Boost"
+      media.name       = "Bass-Boost"
+      filter.graph = {
+        nodes = [
+          { type = builtin name = vor  label = bq_highshelf control = { "Freq" = 0.0   "Q" = 1.0 "Gain" = -5.0 } }
+          { type = builtin name = bass label = bq_lowshelf  control = { "Freq" = 100.0 "Q" = 0.7 "Gain" = 9.0 } }
+        ]
+        links = [ { output = "vor:Out" input = "bass:In" } ]
+      }
+      audio.channels = 2
+      audio.position = [ FL FR ]
+      capture.props  = { node.name = "$SINK" node.description = "Bass-Boost" media.class = Audio/Sink }
+      playback.props = { node.name = "saos_bassboost_out" node.passive = true target.object = "$ziel" node.dont-reconnect = true }
+    }
+  }
+]
+KONF
+  systemctl --user reset-failed "$UNIT" 2>/dev/null
+  systemd-run --user -q --collect --unit="$UNIT" pipewire -c "$CONF"
+  for _ in $(seq 20); do pactl list short sinks | grep -q "$SINK" && break; sleep 0.1; done
+  pactl set-default-sink "$SINK"
+  pactl set-sink-volume "$SINK" "${vol:-50%}"
+  pactl set-sink-volume "$ziel" 100%
+  mkdir -p "${ZUSTAND%/*}"; echo an > "$ZUSTAND"
+}
+
+aus() {
+  local ziel vol; ziel=$(echtes_geraet)
+  laeuft && { vol=$(lautstaerke "$SINK"); systemctl --user stop "$UNIT"; pactl set-sink-volume "$ziel" "${vol:-50%}"; }
+  pactl set-default-sink "$ziel" 2>/dev/null
+  mkdir -p "${ZUSTAND%/*}"; echo aus > "$ZUSTAND"
+}
+
+case "${1:-status}" in
+  an) an ;;
+  aus) aus ;;
+  umschalten) laeuft && aus || an ;;
+  status) laeuft && echo an || echo aus ;;
+  wiederherstellen) [ "$(cat "$ZUSTAND" 2>/dev/null)" = an ] && an ;;
+  ziel) an "$2" ;;   # Boost an ein anderes echtes Gerät hängen (Ausgabe gewechselt)
+  *) echo "Nutzung: saos-bassboost <an|aus|umschalten|status|wiederherstellen|ziel SINK>" >&2; exit 1 ;;
+esac

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Meta+F1: Timestamp im YT-Fenster öffnen bzw. schließen, egal welches Fenster den Fokus hat.
+# Weg: MARK berühren → saos-bass-host (läuft, solange YT offen ist) → Erweiterung → app.js.
+# Antwortet niemand innerhalb von 1,5 s, kommt eine Benachrichtigung mit dem Grund.
+set -u
+laufzeit=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+mark=$laufzeit/saos-yt-mark ok=$laufzeit/saos-yt-mark.ok
+
+if ! hyprctl clients -j | jq -e 'any(.[]; .class | test("^brave-www\\.youtube\\.com__robots"))' >/dev/null; then
+  notify-send -a YT -t 2500 "timestamp: YT läuft nicht" "Meta+Y öffnet YT"
+  exit 0
+fi
+vorher=$(stat -c %.9Y "$ok" 2>/dev/null || echo 0)
+touch "$mark"
+for _ in $(seq 15); do
+  [ "$(stat -c %.9Y "$ok" 2>/dev/null || echo 0)" != "$vorher" ] && exit 0
+  sleep 0.1
+done
+notify-send -a YT -t 4000 "timestamp: YT antwortet nicht" "Erweiterung in brave://extensions neu laden"
