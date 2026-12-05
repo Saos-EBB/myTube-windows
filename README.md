@@ -36,7 +36,7 @@ SAOS YT is a Brave/Chromium extension. It replaces `youtube.com/robots.txt` with
 ### Install
 
 ```bash
-git clone https://github.com/Saos-EBB/saos-yt.git ~/dev/saos-yt
+git clone https://github.com/Saos-EBB/mytube-3.git ~/dev/saos-yt
 cd ~/dev/saos-yt
 ./install.sh
 ```
@@ -121,7 +121,7 @@ SAOS YT ist eine Brave/Chromium-Erweiterung. Sie ersetzt `youtube.com/robots.txt
 ### Installation
 
 ```bash
-git clone https://github.com/Saos-EBB/saos-yt.git ~/dev/saos-yt
+git clone https://github.com/Saos-EBB/mytube-3.git ~/dev/saos-yt
 cd ~/dev/saos-yt
 ./install.sh
 ```
