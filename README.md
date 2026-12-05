@@ -166,3 +166,7 @@ Hyprland-Tasten: siehe Beispiel oben im englischen Teil (Meta+Y, Shift+Meta+Y, M
 - **Bass, Meta+F1 oder Downloads reagieren nicht.** `./install.sh` erneut ausführen und die Erweiterung in `brave://extensions` neu laden.
 
 > SAOS YT nutzt YouTubes interne Web-Schnittstellen. Es ist ein inoffizielles Privatprojekt und kann kaputtgehen, wenn YouTube etwas ändert.
+
+---
+
+MIT License · see [LICENSE](LICENSE) / siehe [LICENSE](LICENSE)
